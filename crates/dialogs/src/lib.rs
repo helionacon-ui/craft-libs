@@ -20,6 +20,10 @@
 #![warn(missing_docs)]
 
 mod filter;
+#[cfg(not(target_os = "android"))]
+mod native;
+#[cfg(target_os = "android")]
+#[path = "native_android.rs"]
 mod native;
 #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "dragonfly", target_os = "netbsd", target_os = "openbsd"))]
 pub(crate) mod portal;

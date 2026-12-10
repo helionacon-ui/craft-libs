@@ -57,6 +57,8 @@ use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 
 pub use filter::Filter;
+#[cfg(target_os = "android")]
+pub use native::{AndroidPick, AndroidPicker, set_android_picker};
 
 /// Wakes the app's event loop so it runs a frame (`ctx.request_repaint()` in an egui app). Called
 /// from any thread when a dialog has answered or stopped.

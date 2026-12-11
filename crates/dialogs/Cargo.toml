@@ -28,7 +28,6 @@ egui = { workspace = true, optional = true }
 raw-window-handle = "0.6.2"
 # `ui`: the file chooser's automation fields are JSON (craft-ui does not re-export serde_json).
 serde_json = { workspace = true, optional = true }
-rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 
 # The file-dialog probe asks the session bus whether the desktop portal offers a file chooser.
 # The free-standing Open and Folder panel (`beginWithCompletionHandler:`), and the Save sheet with a
@@ -61,3 +60,7 @@ craft-ui = { workspace = true, features = ["suite"] }
 
 [lints]
 workspace = true
+
+# rfd has no Android backend: there the fallback chooser answers every pick (src/native_android.rs).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }

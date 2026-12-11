@@ -31,8 +31,8 @@ pub enum AndroidPick {
 
 /// The app's Android file picker: what to pick, the extensions (lower case, no dot; empty for
 /// any) and, for Save, the name to start with. Answers on the receiver with the chosen paths,
-/// empty when cancelled; `None` when it can't show.
-pub type AndroidPicker = Box<dyn Fn(AndroidPick, Vec<String>, Option<String>) -> Option<Receiver<Vec<PathBuf>>> + Send + Sync>;
+/// empty when cancelled; `Err` says why it couldn't show (the fallback chooser shows that).
+pub type AndroidPicker = Box<dyn Fn(AndroidPick, Vec<String>, Option<String>) -> Result<Receiver<Vec<PathBuf>>, String> + Send + Sync>;
 
 static PICKER: OnceLock<AndroidPicker> = OnceLock::new();
 
@@ -69,9 +69,12 @@ pub(crate) fn show<W: HasWindowHandle + HasDisplayHandle>(request: Request, _par
             };
             let extensions: Vec<String> =
                 dialog.filters.iter().flat_map(|f| f.extensions.iter().map(|e| e.trim_start_matches('.').to_ascii_lowercase())).collect();
-            let picked = PICKER.get().and_then(|picker| picker(kind, extensions, dialog.file_name.clone()));
+            let picked = match PICKER.get() {
+                Some(picker) => picker(kind, extensions, dialog.file_name.clone()),
+                None => Err(NO_SYSTEM_PANEL.to_owned()),
+            };
             match picked {
-                Some(answer) => {
+                Ok(answer) => {
                     let waited = std::thread::Builder::new().name("android-file-picker".into()).spawn(move || {
                         let paths = answer.recv().unwrap_or_default();
                         reply.send(if paths.is_empty() { Answer::Cancelled } else { Answer::Paths(paths) });
@@ -80,7 +83,7 @@ pub(crate) fn show<W: HasWindowHandle + HasDisplayHandle>(request: Request, _par
                         eprintln!("craft-dialogs: couldn't wait for the file picker: {e}");
                     }
                 }
-                None => reply.send(Answer::Unavailable(NO_SYSTEM_PANEL.to_owned())),
+                Err(why) => reply.send(Answer::Unavailable(why)),
             }
         }
         Request::Message(message) => reply.send(Answer::Message(match message.buttons {

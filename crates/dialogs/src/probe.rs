@@ -45,7 +45,14 @@ static RESULT: OnceLock<Option<String>> = OnceLock::new();
 /// The cause found by [`start`], once it has finished.
 // pc: apps/photocraft/src/file_dialog_probe.rs:44 known_problem
 pub(crate) fn known_problem() -> Option<String> {
-    RESULT.get().cloned().flatten()
+    // Android has no system panel at all: the fallback chooser answers every pick.
+    // Android: no problem once the app has registered its file picker (a cancel there is the
+    // person's); without one, the fallback chooser answers every pick.
+    #[cfg(target_os = "android")]
+    let found = (!crate::native::has_picker()).then(|| crate::native::NO_SYSTEM_PANEL.to_owned());
+    #[cfg(not(target_os = "android"))]
+    let found = RESULT.get().cloned().flatten();
+    found
 }
 
 /// Whether `program` is an executable file in one of the `path` directories.

@@ -1,25 +1,25 @@
 //! Clipboard backends: the trait every clipboard implements and the OS clipboard.
 
 use std::path::PathBuf;
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use std::sync::atomic::AtomicBool;
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use std::time::Instant;
 
 #[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(all(unix, not(target_os = "macos")))))]
 use super::convert::trim_cr;
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use super::convert::uri_list;
 #[cfg(all(feature = "clipboard-system", unix, not(target_os = "macos"), not(target_arch = "wasm32")))]
 use super::convert::{FILE_LIST_BYTES, parse_gnome_copied_files, parse_uri_list};
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use super::offer;
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use super::reopen::{Asker, Reopen};
 #[cfg(any(test, all(feature = "clipboard-system", not(target_arch = "wasm32"))))]
 use super::types::{BITMAP, EMF, EPS, PDF, PNG, RGBA8, RTF, SVG, URI_LIST};
 use super::types::{ClipboardError, ClipboardImage, Flavor};
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 use super::types::{ClipboardLimits, HTML, TEXT};
 
 /// The slow part of a read, run off the UI thread ([`ClipboardBackend::read_later`]); `None` when it reads nothing.
@@ -221,7 +221,7 @@ impl<B: ClipboardBackend + ?Sized> ClipboardBackend for Box<B> {
 /// A write puts every flavour it can hold on the clipboard as one offer, tagged with a token that
 /// is unique to this `SystemClipboard`, so [`owns`](ClipboardBackend::owns) can tell its copy from
 /// another app's.
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 pub struct SystemClipboard {
     handle: Reopen<arboard::Clipboard>,
     decode: Option<Decode>,
@@ -230,12 +230,12 @@ pub struct SystemClipboard {
 }
 
 /// The app's decoder for encoded bitmaps ([`SystemClipboard::decoder`]).
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 pub(crate) type Decode = Box<dyn Fn(&[u8]) -> Option<ClipboardImage> + Send>;
 
 /// A token no other process or `SystemClipboard` shares: random hasher keys, the process id and
 /// the time.
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 fn owner_token() -> [u8; 16] {
     use std::hash::{BuildHasher, Hash, Hasher};
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|time| time.as_nanos()).unwrap_or_default();
@@ -250,7 +250,7 @@ fn owner_token() -> [u8; 16] {
     token
 }
 
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 impl SystemClipboard {
     /// A clipboard that connects to the system clipboard on first use.
     pub fn new() -> Self {
@@ -366,10 +366,10 @@ pub(super) fn resolve_portal_or_fallback(
 
 /// Whether an outage of the system clipboard has been logged and not yet followed by "available
 /// again": every `SystemClipboard` in the process shares it.
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 static UNAVAILABLE_LOGGED: AtomicBool = AtomicBool::new(false);
 
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 pub(super) fn system_error(error: arboard::Error) -> ClipboardError {
     match error {
         arboard::Error::ClipboardOccupied => ClipboardError::Busy,
@@ -380,7 +380,7 @@ pub(super) fn system_error(error: arboard::Error) -> ClipboardError {
 
 /// A read's value, or `None` when the clipboard holds nothing in that format. `unconvertible`
 /// also counts content the format can't be converted from (text that isn't UTF-8) as nothing.
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 pub(super) fn present<T>(read: Result<T, arboard::Error>, unconvertible: bool) -> Result<Option<T>, ClipboardError> {
     match read {
         Ok(value) => Ok(Some(value)),
@@ -390,14 +390,14 @@ pub(super) fn present<T>(read: Result<T, arboard::Error>, unconvertible: bool) -
     }
 }
 
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 impl Default for SystemClipboard {
     fn default() -> Self {
         Self::new()
     }
 }
 
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 impl ClipboardBackend for SystemClipboard {
     // pc: apps/photocraft/src/services.rs:702 clipboard_set_image (open on first use, "clipboard is busy")
     fn write(&mut self, flavors: &[Flavor]) -> Result<usize, ClipboardError> {
@@ -555,5 +555,59 @@ impl ClipboardBackend for SystemClipboard {
 
     fn owns(&mut self) -> Option<bool> {
         offer::owns(&mut self.offer, &self.owner)
+    }
+}
+
+/// Android: no OS clipboard this crate can reach without Java, so the system clipboard is the
+/// app's own, in memory. Copy and paste work inside the app; text fields still use egui's own.
+#[cfg(all(feature = "clipboard-system", target_os = "android"))]
+pub struct SystemClipboard {
+    held: super::memory::MemoryClipboard,
+}
+
+#[cfg(all(feature = "clipboard-system", target_os = "android"))]
+impl Default for SystemClipboard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(all(feature = "clipboard-system", target_os = "android"))]
+impl SystemClipboard {
+    /// The app's own clipboard.
+    pub fn new() -> Self {
+        Self { held: super::memory::MemoryClipboard::default() }
+    }
+
+    /// Pixels are kept as given, so there is nothing to decode.
+    pub fn decoder(self, _decode: impl Fn(&[u8]) -> Option<ClipboardImage> + Send + 'static) -> Self {
+        self
+    }
+
+    /// The in-memory clipboard is always there.
+    pub fn unreadable(&self) -> bool {
+        false
+    }
+}
+
+#[cfg(all(feature = "clipboard-system", target_os = "android"))]
+impl ClipboardBackend for SystemClipboard {
+    fn write(&mut self, flavors: &[Flavor]) -> Result<usize, ClipboardError> {
+        self.held.write(flavors)
+    }
+    fn read(&mut self, mimes: &[&str], limit: u64) -> Result<Option<Flavor>, ClipboardError> {
+        self.held.read(mimes, limit)
+    }
+    fn read_image(&mut self, limit: u64) -> Result<Option<ClipboardImage>, ClipboardError> {
+        self.held.read_image(limit)
+    }
+    fn read_files(&mut self, limit: usize) -> Result<Option<Vec<PathBuf>>, ClipboardError> {
+        self.held.read_files(limit)
+    }
+    fn has(&mut self, mimes: &[&str]) -> bool {
+        self.held.has(mimes)
+    }
+    fn owns(&mut self) -> Option<bool> {
+        Some(true)
     }
 }

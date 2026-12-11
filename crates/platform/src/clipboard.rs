@@ -20,7 +20,7 @@ mod convert;
 mod event;
 mod facade;
 mod memory;
-#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "clipboard-system", not(target_arch = "wasm32"), not(target_os = "android")))]
 mod offer;
 mod probe;
 mod types;
